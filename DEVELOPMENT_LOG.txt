@@ -2663,3 +2663,50 @@ Browser desktop & mobile landscape viewport tested end-to-end over HTTPS tunnel;
 Next recommended action:
 Push OTA release v1.2.8 build 10 to origin/main and verify in-app update on phone.
 --------------------------------------------------
+
+ENTRY 032 — FIX OTA V1.2.8 MANIFEST 404 AND NEUTRALIZE UPDATE NOTES
+
+Date: 2026-12-01
+Status: COMPLETED
+Development phase: OTA Release Hotfix
+
+Objective:
+Resolve the HTTP 404 download error during in-app OTA update on mobile and remove descriptive feature details from the in-app update notes.
+
+Work completed:
+- Identified 5 untracked `.mp3.mpeg` files in `audio/voices/` that were included in `version.json` by `scripts/bump-update.mjs` despite not being tracked or pushed to GitHub.
+- Updated `scripts/bump-update.mjs` to filter runtime files against `git ls-files` so untracked local files can never enter `version.json`.
+- Regenerated `version.json` and `android/app/src/main/assets/version.json` as `v1.2.8` (build 11, 240 files) with generic update notes ("New updates have arrived. Update inside the app to continue playing.").
+
+Files modified:
+- scripts/bump-update.mjs
+- version.json
+- android/app/src/main/assets/version.json
+- DEVELOPMENT_LOG.txt
+
+Files created:
+None.
+
+Files deleted:
+None.
+
+Technical decisions:
+- Filtered `bump-update.mjs` against `git ls-files` instead of committing unused local `.mp3.mpeg` files.
+
+Testing performed:
+- Verified zero untracked files remain in `version.json` (240/240 tracked in git).
+- Verified `version.json` and `android/app/src/main/assets/version.json` parity.
+- Verified `https://raw.githubusercontent.com/SwarupRock/ODYSSEY/main/js/auth.js` and `version.json` return HTTP 200 after push.
+
+Test results:
+All 240 OTA files verified tracked and reachable on origin/main.
+
+Outstanding issues:
+None.
+
+Platform validation:
+GitHub raw endpoints verified HTTP 200; ready for Retry Update on Android phone.
+
+Next recommended action:
+Tap "Retry Update" in the ODYSSEY app on the phone.
+--------------------------------------------------

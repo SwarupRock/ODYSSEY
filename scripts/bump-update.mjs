@@ -9,6 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { execSync } from "node:child_process";
 
 const root = path.resolve(import.meta.dirname, "..");
 const manifestPath = path.join(root, "version.json");
@@ -28,10 +29,18 @@ function walk(dir) {
   return out;
 }
 
+let trackedSet = null;
+try {
+  const rawList = execSync("git ls-files", { cwd: root, encoding: "utf8" });
+  trackedSet = new Set(rawList.split(/\r?\n/).map((s) => s.trim()).filter(Boolean));
+} catch {}
+
 const files = [
   ...INCLUDE_ROOT_FILES.filter((f) => fs.existsSync(path.join(root, f))),
   ...INCLUDE_DIRS.flatMap(walk),
-].sort();
+]
+  .filter((rel) => !trackedSet || trackedSet.has(rel))
+  .sort();
 
 const h = crypto.createHash("sha256");
 for (const rel of files) {
