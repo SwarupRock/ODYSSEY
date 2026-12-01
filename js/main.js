@@ -14,6 +14,7 @@ import { Voice } from "./voice.js";
 import { SWORDS, ARROWS } from "./gear.js";
 import { FilmIntro } from "./combat.js";
 import { Updater } from "./updater.js";
+import { Auth, chapterTitleFor } from "./auth.js";
 import { PrologueScene } from "../scenes/prologue.js";
 import { Ch1Scene } from "../scenes/ch1_cyclops.js";
 import { Ch2Scene } from "../scenes/ch2_winds.js";
@@ -48,6 +49,9 @@ Stick.init(engine, () => currentScene);
    ============================================================ */
 
 export function showScreen(name) {
+  if (name && name !== "auth" && !Auth.isLoggedIn()) {
+    name = "auth";
+  }
   for (const s of document.querySelectorAll(".screen")) s.classList.add("hidden");
   Stick.setInGame(false);
   Fx.setStyle(null); // screens drop the chapter atmosphere
@@ -57,6 +61,7 @@ export function showScreen(name) {
   if (name) {
     $("screen-" + name).classList.remove("hidden");
     engine.scene = null;
+    if (name === "auth") renderAuthScreen();
     if (name === "title") renderTitle();
     if (name === "map") renderMap();
   }
@@ -106,6 +111,18 @@ function hasVoyageStarted() {
 function renderTitle() {
   const has = hasVoyageStarted();
   const targetChapter = Math.min(Save.data.lastChapter !== undefined ? Save.data.lastChapter : (Save.data.unlocked || 1), 6);
+  const pill = $("auth-user-pill");
+  const pillTxt = $("auth-user-text");
+  const u = Auth.getUser();
+  if (pill && pillTxt) {
+    if (u && u.username) {
+      pill.classList.remove("hidden");
+      const activeChap = has ? targetChapter : 0;
+      pillTxt.textContent = `⚔ ${u.username} · ${chapterTitleFor(activeChap)}`;
+    } else {
+      pill.classList.add("hidden");
+    }
+  }
   const contBtn = $("btn-continue");
   const newBtn = $("btn-new-game");
   if (contBtn) {
@@ -216,6 +233,10 @@ function renderMap() {
    ============================================================ */
 
 export async function startChapter(idx) {
+  if (!Auth.isLoggedIn()) {
+    showScreen("auth");
+    return;
+  }
   if (Updater.isLocked()) {
     showScreen("title");
     Updater.render();
@@ -271,6 +292,189 @@ export async function startNext() {
 }
 
 /* ============================================================
+   auth UI (ODYSSEY-themed Login / Register)
+   ============================================================ */
+
+let authMode = "login";
+
+async function refreshAuthServerStatus() {
+  const el = $("auth-server-status");
+  if (!el) return;
+  el.textContent = "Connecting to Ithaca Archive…";
+  el.classList.remove("online", "offline");
+  const ok = await Auth.checkHealth();
+  if (ok) {
+    el.textContent = "● Connected to Database";
+    el.classList.add("online");
+  } else {
+    el.textContent = "○ Database unreachable — check Server";
+    el.classList.add("offline");
+  }
+}
+
+function setAuthMode(mode) {
+  authMode = mode === "register" ? "register" : "login";
+  const isReg = authMode === "register";
+  const tabLogin = $("tab-login");
+  const tabReg = $("tab-register");
+  if (tabLogin) {
+    tabLogin.classList.toggle("active", !isReg);
+    tabLogin.setAttribute("aria-selected", String(!isReg));
+  }
+  if (tabReg) {
+    tabReg.classList.toggle("active", isReg);
+    tabReg.setAttribute("aria-selected", String(isReg));
+  }
+  const confirmWrap = $("auth-confirm-wrap");
+  if (confirmWrap) confirmWrap.classList.toggle("hidden", !isReg);
+  const submitBtn = $("auth-submit");
+  if (submitBtn) submitBtn.textContent = isReg ? "Create Account & Sail" : "Enter the Odyssey";
+  const passEl = $("auth-password");
+  if (passEl) passEl.setAttribute("autocomplete", isReg ? "new-password" : "current-password");
+  const errEl = $("auth-error");
+  if (errEl) { errEl.textContent = ""; errEl.classList.add("hidden"); }
+}
+
+function renderAuthScreen() {
+  const errEl = $("auth-error");
+  if (errEl) { errEl.textContent = ""; errEl.classList.add("hidden"); }
+  const urlInput = $("auth-server-url");
+  if (urlInput) urlInput.value = Auth.getOverrideUrl() || Auth.apiUrl || "";
+  refreshAuthServerStatus();
+}
+
+function bindAuthUI() {
+  const tabLogin = $("tab-login");
+  const tabReg = $("tab-register");
+  if (tabLogin) tabLogin.addEventListener("click", () => setAuthMode("login"));
+  if (tabReg) tabReg.addEventListener("click", () => setAuthMode("register"));
+
+  const togglePass = $("auth-toggle-pass");
+  if (togglePass) {
+    togglePass.addEventListener("click", () => {
+      const inp = $("auth-password");
+      if (!inp) return;
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      const conf = $("auth-password-confirm");
+      if (conf) conf.type = show ? "text" : "password";
+    });
+  }
+
+  const srvBtn = $("btn-auth-server");
+  const srvPanel = $("auth-server-panel");
+  if (srvBtn && srvPanel) {
+    srvBtn.addEventListener("click", () => {
+      srvPanel.classList.toggle("hidden");
+      const urlInput = $("auth-server-url");
+      if (urlInput && !urlInput.value) urlInput.value = Auth.apiUrl || "";
+    });
+  }
+  const srvSave = $("btn-auth-server-save");
+  if (srvSave) {
+    srvSave.addEventListener("click", () => {
+      const val = ($("auth-server-url")?.value || "").trim();
+      Auth.setOverrideUrl(val);
+      refreshAuthServerStatus();
+    });
+  }
+  const srvReset = $("btn-auth-server-reset");
+  if (srvReset) {
+    srvReset.addEventListener("click", () => {
+      Auth.setOverrideUrl("");
+      if ($("auth-server-url")) $("auth-server-url").value = "";
+      refreshAuthServerStatus();
+    });
+  }
+
+  const form = $("auth-form");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errEl = $("auth-error");
+      const submitBtn = $("auth-submit");
+      const username = ($("auth-username")?.value || "").trim();
+      const password = $("auth-password")?.value || "";
+      const confirmPass = $("auth-password-confirm")?.value || "";
+
+      const showErr = (msg) => {
+        if (errEl) {
+          errEl.textContent = msg;
+          errEl.classList.remove("hidden");
+        }
+      };
+
+      if (username.length < 3) return showErr("Warrior name must be at least 3 characters.");
+      if (password.length < 4) return showErr("Password must be at least 4 characters.");
+      if (authMode === "register" && password !== confirmPass) {
+        return showErr("Passwords do not match.");
+      }
+
+      if (errEl) errEl.classList.add("hidden");
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = authMode === "register" ? "Forging Account…" : "Entering Odyssey…";
+      }
+
+      try {
+        const hasSavedProgress = Boolean(localStorage.getItem("odyssey-save-v1")) &&
+          (hasVoyageStarted() || (Save.data.completed && Save.data.completed.length > 0));
+        const seedSave = hasSavedProgress
+          ? Save.data
+          : { unlocked: 1, lastChapter: 0, hubris: 0, completed: [], best: {}, gear: { armor: 0, sword: 0, bow: 0, arrow: 0 } };
+
+        const user = authMode === "register"
+          ? await Auth.register(username, password, seedSave)
+          : await Auth.login(username, password, hasSavedProgress ? Save.data : null);
+
+        if (user && user.save && typeof user.save === "object") {
+          Save.applyCloudSave(user.save);
+          Gear.load();
+        } else if (user) {
+          Save.applyCloudSave({
+            unlocked: user.unlocked_chapter || 1,
+            lastChapter: user.current_chapter || 0,
+            hubris: user.hubris || 0,
+            completed: user.completed_chapters
+              ? String(user.completed_chapters).split(",").filter(Boolean).map(Number)
+              : [],
+            best: {},
+            gear: { armor: 0, sword: 0, bow: 0, arrow: 0 },
+          });
+          Gear.load();
+        }
+
+        if ($("auth-password")) $("auth-password").value = "";
+        if ($("auth-password-confirm")) $("auth-password-confirm").value = "";
+        showScreen("title");
+      } catch (err) {
+        showErr(err?.message || "Could not reach database server.");
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = authMode === "register" ? "Create Account & Sail" : "Enter the Odyssey";
+        }
+      }
+    });
+  }
+
+  const logoutBtn = $("btn-logout");
+  if (logoutBtn) {
+    logoutBtn.addEventListener("click", async () => {
+      await Auth.logout();
+      try {
+        localStorage.removeItem("odyssey-save-v1");
+        localStorage.removeItem("odyssey-save-backup");
+      } catch {}
+      Save.reset(true);
+      Gear.load();
+      setAuthMode("login");
+      showScreen("auth");
+    });
+  }
+}
+
+/* ============================================================
    boot
    ============================================================ */
 
@@ -279,6 +483,8 @@ function bindUI() {
     if (locked && currentIdx >= 0) returnHome();
     Updater.render();
   });
+
+  bindAuthUI();
 
   $("btn-new-game").addEventListener("click", () => {
     if (Updater.isLocked()) return;
@@ -362,6 +568,7 @@ function bindUI() {
 
   /* ---------------- keyboard (WASD + arrows) ---------------- */
   window.addEventListener("keydown", (e) => {
+    if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
     if (e.repeat) return; // movement keys are polled, not edge-triggered
     const k = e.key.toLowerCase();
 
@@ -457,17 +664,26 @@ function bindUI() {
 try {
   Save.load();
   Gear.load();
+  Auth.load();
+  Save.setSyncHandler((data) => Auth.syncProgress(data));
   Voice.init();
   engine.resize();
   engine.start();
   bindUI();
-  // If returning directly from an in-app update, resume right into the active chapter
-  const resumeIdx = localStorage.getItem("odyssey-resume-after-update");
-  if (resumeIdx !== null && !isNaN(Number(resumeIdx)) && Number(resumeIdx) >= 0) {
+  if (!Auth.isLoggedIn()) {
     localStorage.removeItem("odyssey-resume-after-update");
-    startChapter(Number(resumeIdx));
+    showScreen("auth");
   } else {
-    showScreen("title");
+    // Sync current session & chapter progress with laptop MariaDB on boot
+    Auth.syncProgress(Save.data, true);
+    // If returning directly from an in-app update, resume right into the active chapter
+    const resumeIdx = localStorage.getItem("odyssey-resume-after-update");
+    if (resumeIdx !== null && !isNaN(Number(resumeIdx)) && Number(resumeIdx) >= 0) {
+      localStorage.removeItem("odyssey-resume-after-update");
+      startChapter(Number(resumeIdx));
+    } else {
+      showScreen("title");
+    }
   }
 
   // Development-only test scene launcher for Phase 2A

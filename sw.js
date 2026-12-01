@@ -6,7 +6,7 @@
    - fetch: cache-first, refresh the copy in the background
    Version bump the CACHE name whenever you ship new files.        */
 
-const CACHE = "odyssey-v13";
+const CACHE = "odyssey-v14";
 const FILES = [
   "/index.html",
   "/styles.css",
@@ -17,6 +17,7 @@ const FILES = [
   "/fonts/spectral-500.woff2",
   "/fonts/spectral-600.woff2",
   "/js/engine.js",
+  "/js/auth.js",
   "/js/audio.js",
   "/js/art.js",
   "/js/ui.js",
@@ -174,6 +175,7 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
+  if (e.request.url.includes("/api/") || e.request.url.includes("api-config.json")) return;
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then((hit) => {
       const refresh = fetch(e.request)

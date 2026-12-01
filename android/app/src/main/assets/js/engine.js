@@ -269,6 +269,8 @@ const SAVE_KEY = "odyssey-save-v1";
 const BACKUP_KEY = "odyssey-save-backup";
 
 export const Save = {
+  _onSave: null,
+
   data: {
     unlocked: 1,        // highest chapter index available (1-based; 0 = prologue)
     lastChapter: 1,     // chapter currently active / last played
@@ -276,6 +278,24 @@ export const Save = {
     completed: [],      // chapter indices finished
     best: {},           // per-chapter stats (e.g. perfect rhythm)
     gear: { armor: 0, sword: 0, bow: 0, arrow: 0 },
+  },
+
+  setSyncHandler(fn) {
+    this._onSave = typeof fn === "function" ? fn : null;
+  },
+
+  applyCloudSave(cloudSave) {
+    if (!cloudSave || typeof cloudSave !== "object") return;
+    this.data = {
+      unlocked: 1,
+      lastChapter: 1,
+      hubris: 0,
+      completed: [],
+      best: {},
+      gear: { armor: 0, sword: 0, bow: 0, arrow: 0 },
+      ...cloudSave,
+    };
+    this.save(true);
   },
 
   load() {
@@ -317,13 +337,16 @@ export const Save = {
     return this.data;
   },
 
-  save() {
+  save(skipRemote = false) {
     try {
       const json = JSON.stringify(this.data);
       localStorage.setItem(SAVE_KEY, json);
       localStorage.setItem(BACKUP_KEY, json);
       if (typeof window !== "undefined" && window.AndroidUpdater && window.AndroidUpdater.setSavedGame) {
         window.AndroidUpdater.setSavedGame(json);
+      }
+      if (!skipRemote && this._onSave) {
+        this._onSave(this.data);
       }
     } catch {}
   },
@@ -336,7 +359,7 @@ export const Save = {
     }
   },
 
-  reset() {
+  reset(skipRemote = false) {
     this.data = {
       unlocked: 1,
       lastChapter: 1,
@@ -345,7 +368,7 @@ export const Save = {
       best: {},
       gear: { armor: 0, sword: 0, bow: 0, arrow: 0 }
     };
-    this.save();
+    this.save(skipRemote);
   },
 
   completeChapter(idx, extra = {}) {

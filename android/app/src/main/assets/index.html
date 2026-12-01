@@ -112,6 +112,69 @@
 
 <!-- Full-screen DOM screens -->
 <div id="screens">
+  <!-- AUTH (ODYSSEY-themed Login / Register) -->
+  <section id="screen-auth" class="screen hidden" style="flex-direction:column;justify-content:center;align-items:center;">
+    <div class="title-art">
+      <div class="title-sun"></div>
+      <div class="title-sea"></div>
+      <div class="title-ship">
+        <svg viewBox="0 0 120 60" width="96" height="48" aria-hidden="true">
+          <path d="M10 40 Q60 54 110 40 L98 52 Q60 60 22 52 Z" fill="#2c1a0e"/>
+          <path d="M60 40 L60 6 L88 36 Z" fill="#c96f2e"/>
+          <path d="M60 40 L60 6 L36 36 Z" fill="#a3511f"/>
+        </svg>
+      </div>
+      <div class="title-gulls"><span></span><span></span><span></span></div>
+    </div>
+    <div class="auth-card">
+      <div class="cc-meander"></div>
+      <div class="auth-head">
+        <h1 class="auth-logo">ODYSSEY</h1>
+        <p class="auth-sub">The Warrior's Ledger · Save Your Voyage</p>
+      </div>
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" id="tab-login" role="tab" aria-selected="true">Login</button>
+        <button type="button" class="auth-tab" id="tab-register" role="tab" aria-selected="false">Create Account</button>
+      </div>
+      <form id="auth-form" class="auth-form" novalidate>
+        <div class="auth-fields-grid">
+          <label class="auth-field">
+            <span class="auth-label">Warrior Name</span>
+            <input id="auth-username" class="auth-input" type="text" minlength="3" maxlength="32"
+                   autocomplete="username" placeholder="Enter username" required/>
+          </label>
+          <label class="auth-field">
+            <span class="auth-label">Password</span>
+            <div class="auth-pass-wrap">
+              <input id="auth-password" class="auth-input" type="password" minlength="4" maxlength="72"
+                     autocomplete="current-password" placeholder="Enter password" required/>
+              <button type="button" class="auth-eye" id="auth-toggle-pass" title="Show/hide password" aria-label="Show password">👁</button>
+            </div>
+          </label>
+          <label class="auth-field auth-field-full hidden" id="auth-confirm-wrap">
+            <span class="auth-label">Confirm Password</span>
+            <input id="auth-password-confirm" class="auth-input" type="password" minlength="4" maxlength="72"
+                   autocomplete="new-password" placeholder="Re-enter password"/>
+          </label>
+        </div>
+        <p id="auth-error" class="auth-error hidden" role="alert"></p>
+        <button type="submit" class="btn-stone btn-hero auth-submit" id="auth-submit">Enter the Odyssey</button>
+      </form>
+      <div class="auth-footer">
+        <span id="auth-server-status" class="auth-server-status">Connecting to Ithaca Archive…</span>
+        <button type="button" class="us-btn" id="btn-auth-server">⚙ Server</button>
+      </div>
+      <div id="auth-server-panel" class="auth-server-panel hidden">
+        <input id="auth-server-url" class="auth-input auth-input-sm" type="url" placeholder="https://your-server-url"/>
+        <div class="auth-server-actions">
+          <button type="button" class="us-btn" id="btn-auth-server-save">Save URL</button>
+          <button type="button" class="us-btn" id="btn-auth-server-reset">Auto</button>
+        </div>
+      </div>
+      <div class="cc-meander"></div>
+    </div>
+  </section>
+
   <!-- TITLE -->
   <section id="screen-title" class="screen" style="flex-direction:column;justify-content:center;align-items:center;">
     <div class="title-art">
@@ -131,6 +194,10 @@
       <h1 class="game-title">ODYSSEY</h1>
       <p class="game-sub">The long way home</p>
       <div class="cc-meander"></div>
+      <div id="auth-user-pill" class="auth-user-pill hidden">
+        <span id="auth-user-text">⚔ Warrior: Odysseus</span>
+        <button class="us-btn" id="btn-logout" type="button">Log Out</button>
+      </div>
       <div id="home-update-alert" class="home-update-alert hidden">
         <span id="home-update-alert-text">Mandatory update required — update below to play</span>
       </div>

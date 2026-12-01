@@ -2587,3 +2587,79 @@ Next recommended action:
 Commit the reviewed four-file release change and push main normally for the
 OTA publication workflow.
 --------------------------------------------------
+
+ENTRY 031 — ODYSSEY-THEMED LOGIN, MARIADB/HEIDISQL DATABASE & OTA V1.2.8 BUILD 10
+
+Date: 2026-12-01
+Status: COMPLETED
+Development phase: Cloud Account Auth & Database Progress Sync + OTA Release
+
+Objective:
+Build a database backend viewable in HeidiSQL on the laptop, add an ODYSSEY-themed Login/Registration page with password support and chapter progress syncing (username, current chapter, unlocked/completed chapters, full save), and publish as an OTA update.
+
+Work completed:
+- Installed MariaDB Server 13.1.2, HeidiSQL 12.22, and cloudflared on the laptop.
+- Created `odyssey_db` database with `users` and `login_history` tables (`server/schema.sql`) and registered the `ODYSSEY Laptop DB` session in HeidiSQL (`HKCU:\Software\HeidiSQL\Servers\ODYSSEY Laptop DB`).
+- Built Node.js Express + `mysql2` API server (`server/index.js`) with scrypt-salted password hashing, HMAC-signed persistent tokens, `/api/register`, `/api/login`, `/api/me`, `/api/progress`, `/api/logout`, and `/api/health`.
+- Added HTTPS endpoint discovery config (`api-config.json`) + `server/start-odyssey-server.ps1` and `server/Open-HeidiSQL.bat` launchers.
+- Built ODYSSEY-themed `#screen-auth` login/register UI and `#auth-user-pill` title badge using the existing Greek pottery & Aegean palette (`index.html`, `styles.css`), plus responsive landscape-phone layout.
+- Added `js/auth.js` client sync module, `Save.setSyncHandler` / `Save.applyCloudSave` hooks in `js/engine.js`, auth gating and chapter sync wiring in `js/main.js`, and service worker cache updates in `sw.js`.
+- Synchronized all runtime assets into `android/app/src/main/assets/` and generated OTA release `v1.2.8` Build 10 via `scripts/bump-update.mjs`.
+
+Files modified:
+- .gitignore
+- index.html
+- styles.css
+- sw.js
+- js/engine.js
+- js/main.js
+- version.json
+- android/app/src/main/assets/index.html
+- android/app/src/main/assets/styles.css
+- android/app/src/main/assets/sw.js
+- android/app/src/main/assets/js/engine.js
+- android/app/src/main/assets/js/main.js
+- android/app/src/main/assets/version.json
+- DEVELOPMENT_LOG.txt
+
+Files created:
+- api-config.json
+- android/app/src/main/assets/api-config.json
+- js/auth.js
+- android/app/src/main/assets/js/auth.js
+- server/package.json
+- server/package-lock.json
+- server/schema.sql
+- server/index.js
+- server/start-odyssey-server.ps1
+- server/Start-Odyssey-Server.bat
+- server/Open-HeidiSQL.bat
+
+Files deleted:
+None.
+
+Technical decisions:
+- Used a Node.js REST API + MariaDB + Cloudflare HTTPS tunnel (`trycloudflare.com` + `api-config.json` discovery) so the existing Android APK WebView (`https://appassets.androidplatform.net`) communicates over HTTPS with zero mixed-content blocks via OTA update alone.
+- Excluded `api-config.json` from `version.json` file hashing so rotating tunnel URLs on laptop restarts update endpoint discovery dynamically without triggering full asset re-downloads.
+
+Testing performed:
+- `node --check` on `server/index.js`, `js/auth.js`, `js/engine.js`, `js/main.js`, `sw.js` — passed.
+- `node --test tests/movement-regressions.test.mjs` — passed (4/4).
+- End-to-end browser test via Chrome DevTools MCP (desktop + 800x380 landscape phone viewport) against live Cloudflare HTTPS tunnel -> Express API -> MariaDB:
+  - Registration (`OdysseusTest`) created row in `odyssey_db.users` at Chapter 0 (`Prologue — The Fall of Troy`).
+  - Chapter progression (`Save.completeChapter` / `Save.recordChapter`) updated MariaDB live to `current_chapter = 2` (`Chapter II — The Bag of Winds`, `completed_chapters = 0,1`).
+  - Logout set `is_logged_in = 0`, wrong password showed `"Invalid username or password."`, and valid re-login restored `Continue — The Bag of Winds`.
+  - Temporary test row cleaned up after verification.
+
+Test results:
+All automated syntax/regression tests and end-to-end database/HTTPS tunnel browser tests passed.
+
+Outstanding issues:
+- Keep laptop backend (`server/Start-Odyssey-Server.bat`) running when phone players log in or sync progress.
+
+Platform validation:
+Browser desktop & mobile landscape viewport tested end-to-end over HTTPS tunnel; Android APK asset parity verified.
+
+Next recommended action:
+Push OTA release v1.2.8 build 10 to origin/main and verify in-app update on phone.
+--------------------------------------------------
