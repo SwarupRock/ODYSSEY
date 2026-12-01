@@ -80,13 +80,22 @@ if (Test-Path (Split-Path -Parent $androidCfg)) {
 if (-not $NoPush) {
     try {
         Set-Location $repoRoot
-        git add api-config.json android/app/src/main/assets/api-config.json
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        git add api-config.json android/app/src/main/assets/api-config.json 2>&1 | Out-Null
         $diff = git diff --cached --name-only
         if ($diff) {
-            git commit -m "chore: update live API tunnel endpoint" | Out-Null
-            git push origin main | Out-Null
-            Write-Host "Published updated api-config.json to GitHub main."
+            git commit -m "chore: update live API tunnel endpoint" 2>&1 | Out-Null
+            if ($LASTEXITCODE -eq 0) {
+                git push origin main 2>&1 | Out-Null
+                if ($LASTEXITCODE -eq 0) {
+                    Write-Host "Published updated api-config.json to GitHub main."
+                } else {
+                    Write-Warning "git push returned exit code $LASTEXITCODE"
+                }
+            }
         }
+        $ErrorActionPreference = $prevEap
     } catch {
         Write-Warning "Could not push api-config.json automatically: $_"
     }

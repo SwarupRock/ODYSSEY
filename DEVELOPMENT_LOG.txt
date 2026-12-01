@@ -2710,3 +2710,50 @@ GitHub raw endpoints verified HTTP 200; ready for Retry Update on Android phone.
 Next recommended action:
 Tap "Retry Update" in the ODYSSEY app on the phone.
 --------------------------------------------------
+
+ENTRY 033 — BUILD UPDATED RELEASE APK V1.2.8 BUILD 11
+
+Date: 2026-12-01
+Status: COMPLETED
+Development phase: Android APK Release Build
+
+Objective:
+Rebuild `ODYSSEY.apk` directly with `v1.2.8` (build 11), the themed login/register UI, database sync module, and updated manifest, and polish `start-odyssey-server.ps1` for reliable execution from cmd.
+
+Work completed:
+- Updated `android/app/build.gradle` (`versionCode 11`, `versionName "1.2.8"`, `BUNDLED_BUILD 11`, `BUNDLED_VERSION "1.2.8"`).
+- Compiled release APK using Gradle 8.12 with OpenJDK 17 (`assembleRelease`) and copied output to `ODYSSEY.apk`.
+- Verified `assets/js/auth.js`, `assets/api-config.json`, and `assets/version.json` (`1.2.8`, build `11`, `240` files) inside `ODYSSEY.apk`.
+- Fixed `start-odyssey-server.ps1` `git` stderr handling under Windows PowerShell `$ErrorActionPreference = "Stop"`.
+
+Files modified:
+- android/app/build.gradle
+- server/start-odyssey-server.ps1
+- ODYSSEY.apk
+- DEVELOPMENT_LOG.txt
+
+Files created:
+None.
+
+Files deleted:
+None.
+
+Technical decisions:
+- Passed Unity's OpenJDK 17 (`-Dorg.gradle.java.home=...`) to Gradle 8.12 to avoid Java 25 classfile compatibility error.
+
+Testing performed:
+- `gradle assembleRelease` — `BUILD SUCCESSFUL in 30s`.
+- Verified `ODYSSEY.apk` ZIP entries (`assets/js/auth.js`, `assets/api-config.json`, `assets/version.json` v1.2.8 build 11 with 240 files).
+
+Test results:
+APK built (`7,803,083` bytes) and contents verified.
+
+Outstanding issues:
+None.
+
+Platform validation:
+APK built and verified; ready for manual installation on Android phone.
+
+Next recommended action:
+Install `ODYSSEY.apk` on phone and start the laptop backend from cmd.
+--------------------------------------------------
